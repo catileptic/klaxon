@@ -19,7 +19,7 @@ services:
     hostname: klaxon
     restart: always
     build:
-      context: ./klaxon
+      context: ./
     ports:
       - 127.0.0.1:3001:3000
     environment:
@@ -33,4 +33,27 @@ services:
       GMAIL_USERNAME: ${GMAIL_USERNAME}
       GMAIL_PASSWORD: ${GMAIL_PASSWORD}
       GMAIL_DOMAIN: ${GMAIL_DOMAIN}
-      KLAXON_FORCE_SSL: false
+      MAILER_FROM_ADDRESS: FACT VLOP <${GMAIL_USERNAME}>
+      # force ssl is only checked if present, uncomment in prod
+      # KLAXON_FORCE_SSL: true
+      RAILS_SERVE_STATIC_FILES: true
+      # fs hostname; comment it to disable it
+      FLARESOLVERR: flaresolverr:8191
+
+  # this service fetches pages using undetected-chromedriver
+  # thus bypassing some captcha services
+  flaresolverr:
+    # or flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    hostname: flaresolverr
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FILE=${LOG_FILE:-none}
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+      - TZ=Europe/Bucharest
+    expose:
+      - 8191
+    volumes:
+      - /var/lib/flaresolver:/config
+    restart: unless-stopped

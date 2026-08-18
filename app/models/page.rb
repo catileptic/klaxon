@@ -27,7 +27,21 @@ class Page < ApplicationRecord
 
     @html ||= begin
       logger.info "downloading url=#{self.url} for page.id=#{self.id}"
-      dirty = Net::HTTP.get(URI(self.url.to_s))
+      url = URI(self.url.to_s)
+
+      unless Rails.configuration.flaresolverr
+        dirty = Net::HTTP.get(url)
+      else
+        fs_url = URI("http://#{Rails.configuration.flaresolverr}/v1")
+        headers = { 'Content-Type' => 'application/json' }
+        data = { cmd: 'request.get', url: url, maxTimeout: 60000 }
+        http = Net::HTTP.new(fs_url.host, fs_url.port)
+        request = Net::HTTP::Post.new(fs_url.path, headers)
+        request.body = data.to_json
+        response = http.request(request)
+        dirty = response.body
+      end
+
       SafeString.coerce(dirty)
     end
   end
